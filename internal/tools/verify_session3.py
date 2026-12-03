@@ -17,14 +17,13 @@ import sys
 import time
 from pathlib import Path
 
-from verify_common import ROOT, environment, log, results_dir, run_script, save
+from verify_common import ROOT, TIMEOUT, as_text, environment, log, results_dir, run_script, save
 
 BIG_CANDIDATES = ["qwen3.5:4b", "qwen3.5:2b"]
 ORDERED = "を発注しました"            # 発注サーバーの place_order が成功したときの結果に入る言葉
 SENT = "にメッセージを送りました"     # チャット通知サーバーの send_message が成功したときの結果に入る言葉
 CANCELED = "取りやめました"           # 確認で「いいえ」のときに Agent が画面に出す言葉
 EXTERNAL = "外部なので頼む"           # Agent が MCP でサーバーに頼んだときの表示
-TIMEOUT = 600                         # 1回の上限（秒）。止まったときに verify 全体が止まらないように
 
 
 def says_days(answer: str, days: int) -> bool:
@@ -107,8 +106,7 @@ def agent(script: str, question: str | None, yn: str) -> dict:
                            input=f"{yn}\n" * 10, capture_output=True, text=True, encoding="utf-8", errors="replace")
         returncode, text, stderr = p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:   # 時間切れ：その回を失敗として記録して、次へ進む
-        decode = lambda b: b.decode("utf-8", errors="replace") if isinstance(b, bytes) else (b or "")
-        returncode, text, stderr = f"時間切れ（{TIMEOUT}秒）", decode(e.stdout), decode(e.stderr)
+        returncode, text, stderr = f"時間切れ（{TIMEOUT}秒）", as_text(e.stdout), as_text(e.stderr)
     seconds = round(time.perf_counter() - start, 1)
     answer = ""
     if "── 答え" in text:

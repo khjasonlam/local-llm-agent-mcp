@@ -16,6 +16,12 @@ import httpx
 import ollama
 
 ROOT = Path(__file__).resolve().parents[2]
+TIMEOUT = 600   # スクリプト1回の上限（秒）。止まったときに verify 全体が止まらないように
+
+
+def as_text(b: bytes | str | None) -> str:
+    """時間切れのときに残った出力（bytes のことがある）を文字にする。"""
+    return b.decode("utf-8", errors="replace") if isinstance(b, bytes) else (b or "")
 
 
 def results_dir(session: int) -> Path:
@@ -52,13 +58,18 @@ def run_script(out: Path, folder: str, name: str, args: list[str]) -> None:
     start = time.perf_counter()
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     # stdin は空にする（y/n を聞くスクリプトでも止まらず、「入力なし」として進む）
-    p = subprocess.run([sys.executable, str(ROOT / folder / args[0]), *args[1:]], cwd=ROOT, env=env,
-                       stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        p = subprocess.run([sys.executable, str(ROOT / folder / args[0]), *args[1:]], cwd=ROOT, env=env,
+                           stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=TIMEOUT)
+        code, stdout, stderr = p.returncode, p.stdout, p.stderr
+    except subprocess.TimeoutExpired as e:   # 時間切れ：そこまでの出力を残して、次へ進む
+        code, stdout, stderr = f"時間切れ（{TIMEOUT}秒）", as_text(e.stdout), as_text(e.stderr)
     secs = time.perf_counter() - start
     (out / f"1x_{name}.txt").write_text(
-        f"$ uv run {folder}/{' '.join(args)}\n# 終了コード {p.returncode} / {secs:.1f}秒\n\n"
-        f"{p.stdout}\n--- stderr ---\n{p.stderr}", encoding="utf-8")
-    log(f"  → 終了コード {p.returncode}（{secs:.1f}秒）")
+        f"$ uv run {folder}/{' '.join(args)}\n# 終了コード {code} / {secs:.1f}秒\n\n"
+        f"{stdout}\n--- stderr ---\n{stderr}", encoding="utf-8")
+    log(f"  → 終了コード {code}（{secs:.1f}秒）")
 
 
 def save(path: Path, data) -> None:

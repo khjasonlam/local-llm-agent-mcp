@@ -126,11 +126,7 @@ class Server:
         while True:
             line = self._proc.stdout.readline()
             if not line:
-                if self.name:   # はじめまして（initialize）が済んだあとに止まったとき
-                    raise ServerError(f"{self.label} が途中で止まりました。上に英語のエラーが出ていれば、"
-                                      "そのスクリーンショットを添えて担当に知らせてください。")
-                raise ServerError(f"サーバーを起動できません（{self.label} から返事がありません）。"
-                                  "uv sync を実行したか確認してください。")
+                raise self._stopped("から返事がありません")
             line = line.strip()
             try:
                 reply = json.loads(line)
@@ -150,8 +146,14 @@ class Server:
             self._proc.stdin.write(json.dumps(msg, ensure_ascii=False) + "\n")
             self._proc.stdin.flush()
         except OSError:
-            raise ServerError(f"サーバーを起動できません（{self.label} が止まっています）。"
-                              "uv sync を実行したか確認してください。") from None
+            raise self._stopped("が止まっています") from None
+
+    def _stopped(self, why: str) -> ServerError:
+        """サーバーが止まったときのエラー。はじめまして（initialize）の前か後かで、案内を変える。"""
+        if self.name:   # 一度は動いていたので、uv sync ではなく、サーバーの中のエラー
+            return ServerError(f"{self.label} が途中で止まりました。上に英語のエラーが出ていれば、"
+                               "そのスクリーンショットを添えてアップデート担当に知らせてください。")
+        return ServerError(f"サーバーを起動できません（{self.label} {why}）。uv sync を実行したか確認してください。")
 
     # ── よく使うやりとり ──
     def request(self, method: str, params: dict | None = None) -> dict:
