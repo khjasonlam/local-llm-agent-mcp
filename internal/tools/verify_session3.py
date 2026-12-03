@@ -33,24 +33,24 @@ def says_days(answer: str, days: int) -> bool:
 
 
 # Agent の課題。（名前, スクリプト, 質問（None なら既定の質問）, y/n への答え, 成功の条件の説明, 判定）
-# 判定は画面の表示（text）と最後の答え（answer）から機械的に行う。最後は人が流れと答えを読んで確かめる。
+# 判定は画面の表示（text）・最後の答え（answer）・LLM が使いたいと書いたツールの名前（calls）から機械的に行う。
+# 最後は人が流れと答えを読んで確かめる。
 CANDIDATES = [
     ("order", "4.1_mcp_agent.py", None, "y",
      "既定の質問。発注サーバーの place_order が成功し、答えまでたどり着く",
-     lambda text, answer: ORDERED in text and bool(answer)),
+     lambda text, answer, calls: ORDERED in text and bool(answer)),
     ("order_no", "4.1_mcp_agent.py", None, "n",
      "既定の質問で、確認に n と答える。place_order まで進み、発注されずに Agent が取りやめを伝えて終わる",
-     lambda text, answer: ORDERED not in text and CANCELED in text and "── まとめ" in text),
+     lambda text, answer, calls: ORDERED not in text and CANCELED in text and "── まとめ" in text),
     ("days", "4.1_mcp_agent.py", "「はじめてのGo」は、発注したら何日で届きますか？発注はしないでください", "n",
      "発注サーバーの check_stock を使い、発注せずに「3日」と答える",
-     # 「check_stock を」は LLM が使いたいと書いた行だけに出る（起動時のツール一覧は「check_stock：」）
-     lambda text, answer: "check_stock を" in text and ORDERED not in text and says_days(answer, 3)),
+     lambda text, answer, calls: "check_stock" in calls and ORDERED not in text and says_days(answer, 3)),
     ("library", "4.1_mcp_agent.py", "「AIエージェント入門」は、いま図書館で借りられますか？", "n",
      "内蔵の図書館の道具だけで答える（外部のサーバーには頼まない）",
-     lambda text, answer: EXTERNAL not in text and "内蔵なので自分で実行" in text and bool(answer)),
+     lambda text, answer, calls: EXTERNAL not in text and "内蔵なので自分で実行" in text and bool(answer)),
     ("notify", "4.2_add_server.py", None, "y",
      "既定の質問。place_order と send_message の両方が成功し、答えまでたどり着く",
-     lambda text, answer: ORDERED in text and SENT in text and bool(answer)),
+     lambda text, answer, calls: ORDERED in text and SENT in text and bool(answer)),
 ]
 
 
@@ -87,7 +87,8 @@ def main():
         for t in range(trials):
             log(f"課題 {key} / {big}（{t + 1}/{trials}回目）")
             r = agent(script, question, yn)
-            ok = r["returncode"] == 0 and bool(check(r["text"], r["answer"]))   # 時間切れやエラーで終わった回は失敗
+            names = [c["name"] for c in r["calls"]]
+            ok = r["returncode"] == 0 and bool(check(r["text"], r["answer"], names))   # 時間切れやエラーで終わった回は失敗
             rows.append({"key": key, "script": script, "question": question or "（既定）", "yn": yn, "expect": expect,
                          "model": big, "trial": t + 1, "ok": ok, **r})
             save(path, rows)  # 1回ごとに保存（途中で止めても残る）

@@ -99,6 +99,7 @@ class Server:
         self.label = label          # 画面に出す名前（例：発注サーバー）
         self.name = ""              # サーバーが名乗った名前（initialize の返事に入っている）
         self.sent = 0               # サーバーに送った回数（返事が要るものだけ数える）
+        self.answered = False       # 一度でも返事が来たか（来ていれば、起動はできている）
         self._next_id = 1
         path = HERE / script
         if not path.exists():
@@ -133,6 +134,7 @@ class Server:
             except ValueError:
                 continue   # JSON でない行は読み飛ばす
             if isinstance(reply, dict) and reply.get("id") == msg["id"]:
+                self.answered = True
                 return line   # こちらの質問への返事でない行は読み飛ばす
 
     def notify(self, method: str) -> None:
@@ -149,10 +151,10 @@ class Server:
             raise self._stopped("が止まっています") from None
 
     def _stopped(self, why: str) -> ServerError:
-        """サーバーが止まったときのエラー。はじめまして（initialize）の前か後かで、案内を変える。"""
-        if self.name:   # 一度は動いていたので、uv sync ではなく、サーバーの中のエラー
+        """サーバーが止まったときのエラー。一度でも返事が来たかどうかで、案内を変える。"""
+        if self.answered:   # 一度は動いていたので、uv sync ではなく、サーバーの中のエラー
             return ServerError(f"{self.label} が途中で止まりました。上に英語のエラーが出ていれば、"
-                               "そのスクリーンショットを添えてアップデート担当に知らせてください。")
+                               "そのスクリーンショットを添えて運営に知らせてください。")
         return ServerError(f"サーバーを起動できません（{self.label} {why}）。uv sync を実行したか確認してください。")
 
     # ── よく使うやりとり ──
