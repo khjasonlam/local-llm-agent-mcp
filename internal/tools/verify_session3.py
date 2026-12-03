@@ -24,6 +24,7 @@ ORDERED = "を発注しました"            # 発注サーバーの place_order
 SENT = "にメッセージを送りました"     # チャット通知サーバーの send_message が成功したときの結果に入る言葉
 CANCELED = "取りやめました"           # 確認で「いいえ」のときに Agent が画面に出す言葉
 EXTERNAL = "外部なので頼む"           # Agent が MCP でサーバーに頼んだときの表示
+TIMEOUT = 600                         # 1回の上限（秒）。止まったときに verify 全体が止まらないように
 
 
 def says_days(answer: str, days: int) -> bool:
@@ -43,7 +44,8 @@ CANDIDATES = [
      lambda text, answer: ORDERED not in text and CANCELED in text and "── まとめ" in text),
     ("days", "4.1_mcp_agent.py", "「はじめてのGo」は、発注したら何日で届きますか？発注はしないでください", "n",
      "発注サーバーの check_stock を使い、発注せずに「3日」と答える",
-     lambda text, answer: "check_stock" in text and ORDERED not in text and says_days(answer, 3)),
+     # 「check_stock を」は LLM が使いたいと書いた行だけに出る（起動時のツール一覧は「check_stock：」）
+     lambda text, answer: "check_stock を" in text and ORDERED not in text and says_days(answer, 3)),
     ("library", "4.1_mcp_agent.py", "「AIエージェント入門」は、いま図書館で借りられますか？", "n",
      "内蔵の図書館の道具だけで答える（外部のサーバーには頼まない）",
      lambda text, answer: EXTERNAL not in text and "内蔵なので自分で実行" in text and bool(answer)),
@@ -64,6 +66,8 @@ def main():
     if not big:
         log(f"モデルが足りません。必要: {' / '.join(BIG_CANDIDATES)} のどちらか。今あるもの: {env['models']}")
         sys.exit(1)
+    # 教材の big_model() と同じく、4b があれば 4b を使う。2b を測るのは、2b だけを入れた PC（8GB）で実行したとき
+    log(f"使うモデル: {big}（教材の big_model() と同じ選び方）")
 
     # 1) 教材のスクリプトを、参加者と同じ形で実行する（入力なし。Enter は待たずに進み、y/n は「いいえ」になる）
     scripts = [
@@ -84,8 +88,9 @@ def main():
         for t in range(trials):
             log(f"課題 {key} / {big}（{t + 1}/{trials}回目）")
             r = agent(script, question, yn)
+            ok = r["returncode"] == 0 and bool(check(r["text"], r["answer"]))   # 時間切れやエラーで終わった回は失敗
             rows.append({"key": key, "script": script, "question": question or "（既定）", "yn": yn, "expect": expect,
-                         "model": big, "trial": t + 1, "ok": bool(check(r["text"], r["answer"])), **r})
+                         "model": big, "trial": t + 1, "ok": ok, **r})
             save(path, rows)  # 1回ごとに保存（途中で止めても残る）
 
     summary(out, rows)
@@ -96,16 +101,21 @@ def agent(script: str, question: str | None, yn: str) -> dict:
     """教材のスクリプトを実行し、確認にはすべて yn で答えて、画面の表示から流れを読み取る。"""
     args = [sys.executable, str(ROOT / "session3" / script)] + ([question] if question else [])
     start = time.perf_counter()
-    p = subprocess.run(args, cwd=ROOT, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-                       input=f"{yn}\n" * 10, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    # y/n の入力は10回分。それより多く聞かれても、入力が終わると教材の confirm() が「いいえ」とみなすので止まらない
+    try:
+        p = subprocess.run(args, cwd=ROOT, env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=TIMEOUT,
+                           input=f"{yn}\n" * 10, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        returncode, text, stderr = p.returncode, p.stdout, p.stderr
+    except subprocess.TimeoutExpired as e:   # 時間切れ：その回を失敗として記録して、次へ進む
+        decode = lambda b: b.decode("utf-8", errors="replace") if isinstance(b, bytes) else (b or "")
+        returncode, text, stderr = f"時間切れ（{TIMEOUT}秒）", decode(e.stdout), decode(e.stderr)
     seconds = round(time.perf_counter() - start, 1)
-    text = p.stdout
     answer = ""
     if "── 答え" in text:
         answer = text.split("── 答え", 1)[1].split("\n", 1)[1].split("── まとめ", 1)[0].strip()
     calls = re.findall(r"Agent ← LLM\s+(\w+) を (\{.*?\}) で使いたい", text)
-    return {"returncode": p.returncode, "seconds": seconds, "steps": len(re.findall(r"回目の往復", text)),
-            "calls": [{"name": n, "args": a} for n, a in calls], "answer": answer, "text": text, "stderr": p.stderr}
+    return {"returncode": returncode, "seconds": seconds, "steps": len(re.findall(r"回目の往復", text)),
+            "calls": [{"name": n, "args": a} for n, a in calls], "answer": answer, "text": text, "stderr": stderr}
 
 
 def summary(out: Path, rows: list[dict]) -> None:

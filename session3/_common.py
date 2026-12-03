@@ -126,14 +126,18 @@ class Server:
         while True:
             line = self._proc.stdout.readline()
             if not line:
+                if self.name:   # はじめまして（initialize）が済んだあとに止まったとき
+                    raise ServerError(f"{self.label} が途中で止まりました。上に英語のエラーが出ていれば、"
+                                      "そのスクリーンショットを添えて担当に知らせてください。")
                 raise ServerError(f"サーバーを起動できません（{self.label} から返事がありません）。"
                                   "uv sync を実行したか確認してください。")
             line = line.strip()
             try:
-                if json.loads(line).get("id") == msg["id"]:
-                    return line
+                reply = json.loads(line)
             except ValueError:
-                continue   # JSON でない行や、こちらの質問への返事でない行は読み飛ばす
+                continue   # JSON でない行は読み飛ばす
+            if isinstance(reply, dict) and reply.get("id") == msg["id"]:
+                return line   # こちらの質問への返事でない行は読み飛ばす
 
     def notify(self, method: str) -> None:
         """返事が要らない合図を送る。"""

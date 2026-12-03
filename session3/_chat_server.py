@@ -33,4 +33,7 @@ def send_message(
 
 
 if __name__ == "__main__":
-    server.run()   # 標準入出力で、クライアント（Agent）からのメッセージを待つ
+    try:
+        server.run()   # 標準入出力で、クライアント（Agent）からのメッセージを待つ
+    except KeyboardInterrupt:
+        pass   # Ctrl+C はクライアントと同時にここにも届く。英語のエラーを出さずに静かに終わる

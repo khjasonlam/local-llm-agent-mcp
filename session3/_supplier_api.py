@@ -57,8 +57,10 @@ def request(method: str, path: str, body: dict | None = None) -> dict:
 
 
 def search(keyword: str) -> list[dict]:
-    """書名に keyword を含む本。「Rustの本」「Rust 本」のような言葉でも探せるように、「の本」と「本」は除く。"""
-    words = [w.lower() for w in keyword.replace("の本", " ").split() if w != "本"]
+    """書名に keyword を含む本。「Rustの本」「Rust 本」「Rust本」のような言葉でも探せるように、
+    「の本」と、言葉の終わりの「本」は除く（_library.py の search_books と同じ処理）。"""
+    words = [w.lower().removesuffix("本") for w in keyword.replace("の本", " ").split()]
+    words = [w for w in words if w]
     return [b for b in CATALOG if words and all(w in b["title"].lower() for w in words)]
 
 

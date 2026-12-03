@@ -106,24 +106,27 @@ def use_tool(name: str, args: dict, owner: dict[str, Server]) -> str | None:
     取りやめたことを LLM に説明させると、発注していないのに「発注しました」と答えることがあったので、
     人が止めたときは LLM に戻さず、Agent が自分で伝えて終わる形にしている。
     """
+    server = owner.get(name)
+    if server is None and name not in FUNCTIONS:
+        # つないでいないツール：確認は出さずに、そのツールはないと LLM に伝える
+        names = ", ".join([*FUNCTIONS, *owner])
+        result = json.dumps({"エラー": f"{name} というツールはありません。使えるのは {names} です"}, ensure_ascii=False)
+        say("Agent", f"そのツールはないと LLM に伝える → {result}")
+        return result
+
     if name in NEED_CONFIRM and not confirm(f"確認：{NEED_CONFIRM[name][0]}。実行してよいですか？ [y/n] "):
         say("Agent", f"{NEED_CONFIRM[name][1]}（{name} は実行していません）。LLM には戻さず、ここで終わります")
         return None
 
-    server = owner.get(name)
     if server is not None:
         # 外部のツール：MCP でサーバーに頼む
         say(f"Agent → {server.label}", f"外部なので頼む：{name}（tools/call）")
         result = server.call_tool(name, args)
         say(f"Agent ← {server.label}", result)
-    elif name in FUNCTIONS:
+    else:
         # 内蔵のツール：第2回と同じように、自分で関数を実行する
         result = call_tool(name, args)
         say("Agent", f"内蔵なので自分で実行 → {result}")
-    else:
-        names = ", ".join([*FUNCTIONS, *owner])
-        result = json.dumps({"エラー": f"{name} というツールはありません。使えるのは {names} です"}, ensure_ascii=False)
-        say("Agent", f"そのツールはないと LLM に伝える → {result}")
     return result
 
 
