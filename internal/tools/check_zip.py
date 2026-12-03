@@ -17,8 +17,8 @@ from make_zip import PUBLIC, ROOT, TOP, build, files
 
 ZIP_PATH = ROOT / "dist" / "llm-agent-mcp-handson.zip"
 TOP_FILES = ["README.md", "pyproject.toml", "uv.lock"]
-# 正常に起動できたときに出る案内。後ろの2つは、LLM を使わないスクリプト（第3回の 0・3.1）が最後まで動いたときの表示
-EXPECTED_MESSAGES = ["Ollama に接続できません", "使い方:", "準備は完了です", "サーバーを終了しました"]
+# 正常に起動できたときに出る案内。後ろの3つは、LLM を使わないスクリプト（第3回の 0・3.1・3.2・3.3）が最後まで動いたときの表示
+EXPECTED_MESSAGES = ["Ollama に接続できません", "使い方:", "準備は完了です", "サーバーを終了しました", "LLM が受け取るのは"]
 ENV = {
     **{k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"},  # 展開先の環境を使わせる
     "OLLAMA_HOST": "127.0.0.1:1",  # 手元で Ollama が動いていても接続させない

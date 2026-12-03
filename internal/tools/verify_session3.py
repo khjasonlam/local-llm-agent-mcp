@@ -74,6 +74,7 @@ def main():
         ("3.1_talk_to_server", ["3.1_talk_to_server.py"]),
         ("3.1_talk_to_server_go", ["3.1_talk_to_server.py", "Go"]),
         ("3.2_mcp_and_api", ["3.2_mcp_and_api.py"]),
+        ("3.3_tool_descriptions", ["3.3_tool_descriptions.py"]),
         ("4.1_mcp_agent", ["4.1_mcp_agent.py"]),
         ("4.2_add_server", ["4.2_add_server.py"]),
     ]
