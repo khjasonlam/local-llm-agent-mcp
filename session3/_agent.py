@@ -13,7 +13,7 @@ import sys
 
 import ollama
 
-from _common import Server, big_model, heading, pad
+from _common import Server, big_model, heading, pad, pretty
 from _library import FUNCTIONS, TOOLS, call_tool
 
 MAX_STEPS = 8    # 往復の上限。LLM が同じツールを使い続けても、ここで止める
@@ -111,7 +111,7 @@ def use_tool(name: str, args: dict, owner: dict[str, Server]) -> str | None:
         # つないでいないツール：確認は出さずに、そのツールはないと LLM に伝える
         names = ", ".join([*FUNCTIONS, *owner])
         result = json.dumps({"エラー": f"{name} というツールはありません。使えるのは {names} です"}, ensure_ascii=False)
-        say("Agent", f"そのツールはないと LLM に伝える → {result}")
+        say("Agent", "そのツールはないと LLM に伝える →\n" + pretty(result))
         return result
 
     if name in NEED_CONFIRM and not confirm(f"確認：{NEED_CONFIRM[name][0]}。実行してよいですか？ [y/n] "):
@@ -122,11 +122,11 @@ def use_tool(name: str, args: dict, owner: dict[str, Server]) -> str | None:
         # 外部のツール：MCP でサーバーに頼む
         say(f"Agent → {server.label}", f"外部なので頼む：{name}（tools/call）")
         result = server.call_tool(name, args)
-        say(f"Agent ← {server.label}", result)
+        say(f"Agent ← {server.label}", pretty(result))
     else:
         # 内蔵のツール：第2回と同じように、自分で関数を実行する
         result = call_tool(name, args)
-        say("Agent", f"内蔵なので自分で実行 → {result}")
+        say("Agent", "内蔵なので自分で実行 →\n" + pretty(result))
     return result
 
 
@@ -138,8 +138,8 @@ def to_ollama(tool: dict) -> dict:
 
 
 def say(who: str, text: str) -> None:
-    """「誰と誰のやりとりか」を行の先頭にそろえて表示する。"""
-    print(pad(who, WHO_WIDTH) + text)
+    """「誰と誰のやりとりか」を行の先頭にそろえて表示する。2行目からは、1行目の text の位置にそろえる。"""
+    print(pad(who, WHO_WIDTH) + text.replace("\n", "\n" + " " * WHO_WIDTH))
 
 
 def confirm(prompt: str) -> bool:

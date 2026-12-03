@@ -2,6 +2,7 @@
 
 発注サーバー（架空）を起動し、用意したメッセージを Enter を押すたびに1つずつ送ります。
 送るものも返ってくるものも、JSON（データを書く決まった形）の1行です。MCP は、この1行に何を書くかの決まりです。
+画面では読みやすいように、JSON を改行して表示します。
 LLM は使わないので、Ollama が起動していなくても動きます。
 
 探す言葉は差し替えられます。
@@ -10,17 +11,17 @@ LLM は使わないので、Ollama が起動していなくても動きます。
     uv run session3/3.1_talk_to_server.py
     uv run session3/3.1_talk_to_server.py "Go"
 """
-import json
 import sys
 
-from _common import Server, heading, initialize_params, run
+from _common import Server, heading, initialize_params, pretty, run
 
 
 def main():
     keyword = sys.argv[1] if len(sys.argv) > 1 else "Rust"
 
     server = Server("_order_server.py", "発注サーバー")
-    print("発注サーバーを起動しました。Enter を押すと、次のメッセージを送ります。\n")
+    print("発注サーバーを起動しました。Enter を押すと、次のメッセージを送ります。")
+    print("（JSON は読みやすいように改行して表示します。実際のやりとりは1行ずつです）\n")
     try:
         # ① はじめまして：おたがいの名前と、使える機能を伝え合う
         talk(server, "① はじめまして（initialize）", "initialize", initialize_params())
@@ -42,11 +43,11 @@ def talk(server: Server, title: str, method: str, params: dict | None = None) ->
     msg = server.message(method, params)
     print(heading(title))
     print("送る：")
-    print(json.dumps(msg, ensure_ascii=False))
+    print(pretty(msg))
     wait_enter()
     reply = server.send(msg)
     print("返ってきた：")
-    print(reply)
+    print(pretty(reply))
     print()
 
 

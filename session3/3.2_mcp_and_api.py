@@ -4,6 +4,7 @@
   ① 取次サービスの API を、プログラムから直接呼ぶ
   ② 発注サーバー（架空）に、MCP で頼む（サーバーの中で、① と同じ API が呼ばれる）
 行の [API] と [MCP] の印で、どこで API が使われ、どこで MCP が使われているかがわかります。
+[MCP] のメッセージは、読みやすいように改行して表示します（実際のやりとりは1行ずつです）。
 LLM は使わないので、Ollama が起動していなくても動きます。
 
 探す言葉は差し替えられます。
@@ -15,7 +16,7 @@ LLM は使わないので、Ollama が起動していなくても動きます。
 import json
 import sys
 
-from _common import Server, heading, pad, run
+from _common import Server, heading, pad, pretty, run
 from _supplier_api import request
 
 WHO_WIDTH = 31   # 行の先頭の「誰と誰のやりとりか」の幅（サーバーの中から出る [API] の行と、印の位置をそろえる）
@@ -38,9 +39,9 @@ def main():
         server.hello()   # はじめまして（initialize）。3.1 と同じなので、表示は省く
         print("（はじめまして（initialize）は 3.1 と同じなので、表示を省きます）")
         msg = server.message("tools/call", {"name": "search_catalog", "arguments": {"keyword": keyword}})
-        say("クライアント → 発注サーバー", "[MCP] " + json.dumps(msg, ensure_ascii=False))
+        say("クライアント → 発注サーバー", "[MCP]\n" + pretty(msg))
         reply = server.send(msg)   # この間に、サーバーの中から [API] の行が出る
-        say("クライアント ← 発注サーバー", "[MCP] " + reply)
+        say("クライアント ← 発注サーバー", "[MCP]\n" + pretty(reply))
     finally:
         server.close()
     print("サーバーを終了しました。\n")
@@ -52,8 +53,8 @@ def main():
 
 
 def say(who: str, text: str) -> None:
-    """「誰と誰のやりとりか」を行の先頭にそろえて表示する。"""
-    print(pad(who, WHO_WIDTH) + text)
+    """「誰と誰のやりとりか」を行の先頭にそろえて表示する。2行目からは、1行目の text の位置にそろえる。"""
+    print(pad(who, WHO_WIDTH) + text.replace("\n", "\n" + " " * WHO_WIDTH))
 
 
 if __name__ == "__main__":

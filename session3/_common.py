@@ -196,3 +196,48 @@ class Server:
 def initialize_params() -> dict:
     return {"protocolVersion": PROTOCOL_VERSION, "capabilities": {},
             "clientInfo": {"name": "handson", "version": "1.0"}}
+
+
+# ── JSON を見やすく表示する ─────────────────────────────────
+EXPANDED = "（文字。中身を広げると↓）"
+
+
+def pretty(data: dict | list | str) -> str:
+    """JSON に改行と字下げを入れて、人が読みやすい文字にする（表示だけ。やりとりは1行のまま）。
+
+    tools/call の返事の "text" のように、JSON が文字として入っているところは、中身も広げて見せる。
+    JSON でない文字は、そのまま返す。
+    """
+    if isinstance(data, str):
+        if not data.startswith(("{", "[")):
+            return data
+        try:
+            data = json.loads(data)
+        except ValueError:
+            return data
+    inner: list[str] = []   # 広げた中身（文字の代わりに目印を入れておき、あとで差し込む）
+    lines = []
+    for line in json.dumps(_mark(data, inner), ensure_ascii=False, indent=2).split("\n"):
+        key, sep, rest = line.partition('"@@JSON')
+        if not sep:
+            lines.append(line)
+            continue
+        number, _, after = rest.partition('@@"')   # after は、値のうしろのカンマ（あれば）
+        depth = " " * (len(key) - len(key.lstrip()) + 2)
+        block = inner[int(number)].replace("\n", "\n" + depth)
+        lines += [key + EXPANDED, depth + block + after]
+    return "\n".join(lines)
+
+
+def _mark(data, inner: list[str]):
+    """JSON の中の「JSON が入った文字」を目印に置き換えた写しを作り、広げた中身を inner に足す。"""
+    if isinstance(data, dict):
+        return {k: _mark(v, inner) for k, v in data.items()}
+    if isinstance(data, list):
+        return [_mark(v, inner) for v in data]
+    if isinstance(data, str) and data.startswith(("{", "[")):
+        shown = pretty(data)
+        if shown != data:   # JSON として読めたときだけ広げる
+            inner.append(shown)
+            return f"@@JSON{len(inner) - 1}@@"
+    return data
