@@ -25,7 +25,8 @@ def send_message(
     """社内チャットで、相手を指定してメッセージを送る"""
     # 本物の MCP サーバーなら、ここで社内チャットの API を呼び出す（実際には通信しない）。
     # 行の [API] は、ここが MCP ではなく、ふつうの API のやりとりだという印（発注サーバーと同じ）
-    print("  チャット通知 → 社内チャット  [API] POST /messages", file=sys.stderr, flush=True)
+    body = json.dumps({"to": to, "message": message}, ensure_ascii=False)
+    print(f"  チャット通知 → 社内チャット  [API] POST /messages {body}", file=sys.stderr, flush=True)
     sent.append({"to": to, "message": message})
     print(f"  チャット通知 ← 社内チャット  [API] {{\"ok\": true, \"message_id\": \"M{len(sent):04d}\"}}",
           file=sys.stderr, flush=True)

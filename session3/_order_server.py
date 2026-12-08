@@ -22,7 +22,7 @@ import _supplier_api
 
 server = MCPServer("本の発注サーバー")
 
-SHOW = 90   # 画面に出す API の返事の長さ（これより長いと「…」で省く）
+SHOW = 100   # 画面に出す API の返事の長さ（本1冊ぶんの返事は収まる。2冊以上の検索結果は「…」で省く）
 
 
 def call_api(method: str, path: str, body: dict | None = None) -> dict:

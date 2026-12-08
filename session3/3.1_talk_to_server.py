@@ -1,6 +1,7 @@
 """3.1 サーバーに1つずつ話しかける
 
-発注サーバー（架空）を起動し、用意したメッセージを Enter を押すたびに1つずつ送ります。
+発注サーバー（架空）を起動し、用意した3つの頼みを Enter を押すたびに1つずつ送ります。
+① のあとに、返事の要らない「準備できました」の合図も1つ送ります（Enter は待ちません）。
 送るものも返ってくるものも、JSON（データを書く決まった形）の1行です。MCP は、この1行に何を書くかの決まりです。
 画面では読みやすいように、JSON を改行して表示します。
 LLM は使わないので、Ollama が起動していなくても動きます。
@@ -25,7 +26,11 @@ def main():
     try:
         # ① はじめまして：おたがいの名前と、使える機能を伝え合う
         talk(server, "① はじめまして（initialize）", "initialize", initialize_params())
-        server.notify("notifications/initialized")   # 「準備できました」の合図（返事は来ない）
+        # 「準備できました」の合図：返事は来ないので id を付けず、Enter も待たずに送る
+        print("続けて、「準備できました」の合図を送ります（返事は来ないので、id がありません）：")
+        print(pretty({"jsonrpc": "2.0", "method": "notifications/initialized"}))
+        server.notify("notifications/initialized")
+        print()
 
         # ② 何ができますか？：ツールの名前・説明・引数の形の一覧が返ってくる
         talk(server, "② 何ができますか？（tools/list）", "tools/list")

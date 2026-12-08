@@ -25,6 +25,8 @@ WHO_WIDTH = 24   # 行の先頭の「誰と誰のやりとりか」の幅
 TEMPERATURE = 0
 
 # 実行する前に人の確認が要るツール（取り消しにくい操作）。
+# どれに確認を付けるかは、サーバーではなく Agent 側が決めて、ツールの名前でここに書いておく。
+# 新しいサーバーをつないでも、ここに書いていないツールには確認が出ない。
 # 1つ目は確認のときに出す説明、2つ目は「いいえ」のときに画面に出す言葉
 NEED_CONFIRM = {
     "place_order": ("発注サービスに発注します", "発注を取りやめました"),
@@ -156,6 +158,6 @@ def confirm(prompt: str) -> bool:
 
 def summary(llm_count: int, servers: list[Server]) -> None:
     print(heading("まとめ"))
-    print(f"LLM に送った回数：{llm_count}回　　サーバーに送った回数：{sum(s.sent for s in servers)}回")
+    print(f"LLM に送った回数：{llm_count}回　　サーバーに頼んだ回数：{sum(s.sent for s in servers)}回")
     print("LLM に渡したツールの説明は、内蔵と外部を区別していません")
     print("MCP が使われたのは、Agent とサーバーの間（準備と、外部の道具を使うとき）だけです")

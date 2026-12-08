@@ -10,7 +10,7 @@
 
 実行:
     uv run session3/4.1_mcp_agent.py
-    uv run session3/4.1_mcp_agent.py "「はじめてのGo」は発注したら何日で届きますか？"
+    uv run session3/4.1_mcp_agent.py "「はじめてのGo」は、発注したら何日で届きますか？発注はしないでください"
 """
 import sys
 

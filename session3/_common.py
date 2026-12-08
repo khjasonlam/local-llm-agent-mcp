@@ -1,6 +1,7 @@
 """第3回のスクリプトで共通に使う、ちょっとした関数（読み飛ばして大丈夫です）。
 
-前半は第2回の _common.py と同じです。後半の Server が、MCP サーバーとのやりとりを受け持ちます。
+前半は第2回の _common.py から、第3回で使うものだけを残したものです（第3回は小さいモデルを使いません）。
+後半の Server が、MCP サーバーとのやりとりを受け持ちます。
 """
 import json
 import os
@@ -12,7 +13,6 @@ from pathlib import Path
 import httpx
 import ollama
 
-SMALL_MODEL = "qwen3.5:0.8b"
 BIG_MODEL_CANDIDATES = ["qwen3.5:4b", "qwen3.5:2b"]  # メモリ16GB以上なら4b、8GBなら2b
 
 
@@ -27,23 +27,6 @@ def big_model() -> str:
         if name in names:
             return name
     sys.exit("qwen3.5:4b も qwen3.5:2b も見つかりません。第1回の事前準備の手順2（ollama pull）を確認してください。")
-
-
-def small_model() -> str:
-    if SMALL_MODEL not in installed_models():
-        sys.exit(f"{SMALL_MODEL} が見つかりません。事前準備の手順2（ollama pull {SMALL_MODEL}）を確認してください。")
-    return SMALL_MODEL
-
-
-def free_memory(keep: str) -> None:
-    """keep 以外の、メモリに読み込まれているモデルを外す。
-
-    Ollama は使ったモデルをしばらくメモリに残すので、2つのモデルを続けて使うと両方が載ったままになる。
-    メモリ8GBのPCや、Google Meet などを開いたままのPCで重くならないように、使う前に外しておく。
-    """
-    for m in ollama.ps().models:
-        if m.model and m.model != keep:
-            ollama.generate(model=m.model, keep_alive=0)  # keep_alive=0 で「すぐ外す」
 
 
 def text_width(s: str) -> int:
@@ -98,7 +81,7 @@ class Server:
     def __init__(self, script: str, label: str):
         self.label = label          # 画面に出す名前（例：発注サーバー）
         self.name = ""              # サーバーが名乗った名前（initialize の返事に入っている）
-        self.sent = 0               # サーバーに送った回数（返事が要るものだけ数える）
+        self.sent = 0               # サーバーに頼んだ回数（返事が要るものだけ数える。合図は数えない）
         self.answered = False       # 一度でも返事が来たか（来ていれば、起動はできている）
         self._next_id = 1
         path = HERE / script
@@ -155,7 +138,8 @@ class Server:
         if self.answered:   # 一度は動いていたので、uv sync ではなく、サーバーの中のエラー
             return ServerError(f"{self.label}が途中で止まりました。上に英語のエラーが出ていれば、"
                                "そのスクリーンショットを添えてアップデート担当に知らせてください。")
-        return ServerError(f"サーバーを起動できません（{self.label}{why}）。uv sync を実行したか確認してください。")
+        return ServerError(f"サーバーを起動できません（{self.label}{why}）。"
+                           "教材のフォルダで uv sync を実行し、uv run の形で実行しているか確認してください。")
 
     # ── よく使うやりとり ──
     def request(self, method: str, params: dict | None = None) -> dict:
