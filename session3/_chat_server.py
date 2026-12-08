@@ -29,7 +29,7 @@ def send_message(
     sent.append({"to": to, "message": message})
     print(f"  チャット通知 ← 社内チャット  [API] {{\"ok\": true, \"message_id\": \"M{len(sent):04d}\"}}",
           file=sys.stderr, flush=True)
-    return json.dumps({"結果": f"{to} にメッセージを送りました", "送った文章": message}, ensure_ascii=False)
+    return json.dumps({"結果": f"{to}にメッセージを送りました", "送った文章": message}, ensure_ascii=False)
 
 
 if __name__ == "__main__":

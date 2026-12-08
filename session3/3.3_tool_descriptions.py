@@ -1,13 +1,13 @@
-"""3.3 道具の説明を見る（もっと試す）
+"""3.3 ツールの説明を見る（もっと試す）
 
-内蔵の図書館の道具の説明と、発注サーバー（架空）から MCP で受け取った道具の説明を見比べます。
+内蔵の図書館のツールの説明と、発注サーバー（架空）から MCP で受け取ったツールの説明を見比べます。
   ① 内蔵：Agent のプログラムに書いてある説明（第2回と同じ、_library.py の TOOLS）
   ② 外部：発注サーバーに「何ができますか？」（tools/list）と聞いて返ってきた説明
   ③ ② を、Agent が LLM に渡す形に入れ替えたもの（4.1 の Agent も、起動したときに同じことをする）
 LLM が受け取るのは ① と ③ です。① と ③ が同じ形になっていることを確かめます。
 LLM は使わないので、Ollama が起動していなくても動きます。
 
-② で見る発注サーバーの道具は差し替えられます（search_catalog・check_stock・place_order）。
+② で見る発注サーバーのツールは差し替えられます（search_catalog・check_stock・place_order）。
 
 実行:
     uv run session3/3.3_tool_descriptions.py
@@ -32,7 +32,7 @@ def main():
         server.close()
     tool = next((t for t in tools if t["name"] == name), None)
     if tool is None:
-        sys.exit(f"発注サーバーに {name} という道具はありません。使えるのは {', '.join(t['name'] for t in tools)} です。")
+        sys.exit(f"発注サーバーに {name} というツールはありません。使えるのは {', '.join(t['name'] for t in tools)} です。")
 
     # ① 内蔵：自分たちで書いて、Agent のプログラムの中に持っている説明
     print(heading("① 内蔵：Agent のプログラムに書いてある説明"))

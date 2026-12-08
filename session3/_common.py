@@ -26,7 +26,7 @@ def big_model() -> str:
     for name in BIG_MODEL_CANDIDATES:
         if name in names:
             return name
-    sys.exit("qwen3.5:4b も qwen3.5:2b も見つかりません。事前準備の手順2（ollama pull）を確認してください。")
+    sys.exit("qwen3.5:4b も qwen3.5:2b も見つかりません。第1回の事前準備の手順2（ollama pull）を確認してください。")
 
 
 def small_model() -> str:
@@ -153,9 +153,9 @@ class Server:
     def _stopped(self, why: str) -> ServerError:
         """サーバーが止まったときのエラー。一度でも返事が来たかどうかで、案内を変える。"""
         if self.answered:   # 一度は動いていたので、uv sync ではなく、サーバーの中のエラー
-            return ServerError(f"{self.label} が途中で止まりました。上に英語のエラーが出ていれば、"
-                               "そのスクリーンショットを添えて運営に知らせてください。")
-        return ServerError(f"サーバーを起動できません（{self.label} {why}）。uv sync を実行したか確認してください。")
+            return ServerError(f"{self.label}が途中で止まりました。上に英語のエラーが出ていれば、"
+                               "そのスクリーンショットを添えてアップデート担当に知らせてください。")
+        return ServerError(f"サーバーを起動できません（{self.label}{why}）。uv sync を実行したか確認してください。")
 
     # ── よく使うやりとり ──
     def request(self, method: str, params: dict | None = None) -> dict:

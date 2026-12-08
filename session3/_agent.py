@@ -27,16 +27,16 @@ TEMPERATURE = 0
 # 実行する前に人の確認が要るツール（取り消しにくい操作）。
 # 1つ目は確認のときに出す説明、2つ目は「いいえ」のときに画面に出す言葉
 NEED_CONFIRM = {
-    "place_order": ("外部のサービスに発注します", "発注を取りやめました"),
-    "send_message": ("外部のチャットに送ります", "メッセージの送信を取りやめました"),
+    "place_order": ("発注サービスに発注します", "発注を取りやめました"),
+    "send_message": ("社内チャットに送ります", "メッセージの送信を取りやめました"),
 }
 
 
 def run_agent(question: str, server_list: list[tuple[str, str]]) -> None:
     """question に答える。server_list は、つなぐ MCP サーバーの（ファイル名, 画面に出す名前）の一覧。"""
     model = big_model()
-    print(f"モデル: {model}")
-    print(f"質問: {question}\n")
+    print(f"モデル：{model}")
+    print(f"質問：{question}\n")
 
     servers: list[Server] = []
     try:
