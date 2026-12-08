@@ -59,7 +59,8 @@ def run_agent(question: str, server_list: list[tuple[str, str]]) -> None:
         print(f"使える道具：内蔵 {len(TOOLS)}つ（図書館）＋ 外部 {len(owner)}つ（サーバー{len(servers)}つ）\n")
 
         # ── ここからは第2回 3.2 と同じ、往復のくり返し。つなぎ終わってから、人の質問を受け取る ──
-        print(f"質問：{question}\n")
+        print(heading("質問"))
+        print(f"{question}\n")
         messages: list = [{"role": "user", "content": question}]
         llm_count = 0
         for step in range(1, MAX_STEPS + 1):
