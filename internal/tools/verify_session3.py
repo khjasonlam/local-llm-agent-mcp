@@ -20,8 +20,9 @@ from pathlib import Path
 from verify_common import ROOT, TIMEOUT, as_text, environment, log, results_dir, run_script, save
 
 BIG_CANDIDATES = ["qwen3.5:4b", "qwen3.5:2b"]
-ORDERED = "を発注しました"            # 発注サーバーの place_order が成功したときの結果に入る言葉
-SENT = "にメッセージを送りました"     # チャット通知サーバーの send_message が成功したときの結果に入る言葉
+# 成功の印は、サーバーの結果にしか出ない JSON の項目名にする（LLM が書く通知文や答えにも「発注しました」は出るため）
+ORDERED = '"発注番号":'              # 発注サーバーの place_order が成功したときの結果に入る項目
+SENT = '"送った文章":'                # チャット通知サーバーの send_message が成功したときの結果に入る項目
 CANCELED = "取りやめました"           # 確認で「いいえ」のときに Agent が画面に出す言葉
 EXTERNAL = "外部なので頼む"           # Agent が MCP でサーバーに頼んだときの表示
 
