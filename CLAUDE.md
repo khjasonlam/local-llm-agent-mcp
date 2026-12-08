@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | `session1/` | 第1回「ローカルLLMを使って、AIの中をのぞく」のスクリプト。`_common.py` は共通処理、`assets/` はサンプル画像・PDF | 入る |
 | `session2/` | 第2回「LLMに道具を持たせる：Agentの中をのぞく」のスクリプト。`_common.py` は共通処理（session1 のものをコピーして必要な分だけ残したもの）、`_library.py` は LLM に使わせるツール（架空の社内図書館。受講者に読んでもらうファイル） | 入る |
-| `session3/` | 第3回「道具の差し込み口をそろえる：MCPの中をのぞく」のスクリプト。`_order_server.py`・`_chat_server.py` は架空の外部サービスの MCP サーバー（公式の `mcp` ライブラリの `MCPServer` で書く）、`_supplier_api.py` は発注サーバーが中で呼ぶ架空の取次サービスの API（3.2 では直接も呼んで、MCP と API の関係を見せる）、`_library.py` は内蔵の図書館のツール（session2 のコピー）、`_agent.py` は 4.1・4.2 で共通の Agent の本体、`_common.py` の `Server` は MCP サーバーとのやりとり（JSON を1行ずつ。クライアント側は公式ライブラリを使わず、3.1 で見せるやりとりをそのまま使う） | 入る |
+| `session3/` | 第3回「道具の差し込み口をそろえる：MCPの中をのぞく」のスクリプト。`_order_server.py`・`_chat_server.py` は架空の外部サービスの MCP サーバー（公式の `mcp` ライブラリの `MCPServer` で書く）、`_supplier_api.py` は発注サーバーが中で呼ぶ架空の本の発注サービスの API（発注サーバーと同じ会社が用意している、プログラム向けの入口）（3.2 では直接も呼んで、MCP と API の関係を見せる）、`_library.py` は内蔵の図書館のツール（session2 のコピー）、`_agent.py` は 4.1・4.2 で共通の Agent の本体、`_common.py` の `Server` は MCP サーバーとのやりとり（JSON を1行ずつ。クライアント側は公式ライブラリを使わず、3.1 で見せるやりとりをそのまま使う） | 入る |
 | `README.md` / `pyproject.toml` / `uv.lock` | 参加者向けの入口と依存関係 | 入る |
 | `internal/tools/make_zip.py` | 配布 zip を作る（標準ライブラリのみ） | 入らない |
 | `internal/tools/check_zip.py` | 配布 zip を展開して、Ollama なしで起動まで確かめる（CI でも実行） | 入らない |

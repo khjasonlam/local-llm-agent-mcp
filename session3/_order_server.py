@@ -1,11 +1,12 @@
 """第3回で Agent につなぐ「外部のツール」：架空の本の発注サーバー（MCP サーバー）。
 
-本の取次サービスが提供している MCP サーバー、という想定で作った架空のものです。
+本の発注サービスが、AI 向けに用意している入口（MCP サーバー）、という想定で作った架空のものです。
+同じ発注サービスが、プログラム向けの入口（API、_supplier_api.py）も用意しています。
 実際にはどこにも通信せず、どこにも発注しません。
 
 このファイルは Agent とは別のプログラムとして起動され、MCP の決まりで「何ができますか？」「これを実行して」に答えます。
 MCP の決まりどおりに受け答えする部分は、公式のライブラリ（mcp）に任せています。
-ここに書いてあるのは、ツールの説明と中身だけです。中身は、取次サービスの API（_supplier_api.py）を呼んで、
+ここに書いてあるのは、ツールの説明と中身だけです。中身は、発注サービスの API（_supplier_api.py）を呼んで、
 返ってきたデータを AI が読みやすい日本語の文に包み直しているだけです。MCP は API の代わりではなく、API を包むものです。
 
 自分で直接実行するものではありません（教材のスクリプト 0・3.1〜3.3・4.1・4.2 が起動します）。
@@ -25,18 +26,18 @@ SHOW = 90   # 画面に出す API の返事の長さ（これより長いと「�
 
 
 def call_api(method: str, path: str, body: dict | None = None) -> dict:
-    """取次サービスの API を呼び出し、頼んだものと返事を画面に1行ずつ出す。
+    """発注サービスの API を呼び出し、頼んだものと返事を画面に1行ずつ出す。
 
     行の [API] は、ここが MCP ではなく、ふつうの API のやりとりだという印（3.2 で見比べる）。
     標準出力は MCP のやりとりに使っているので、標準エラー出力に出す。
     """
     sent = f"{method} {path}" + (f" {json.dumps(body, ensure_ascii=False)}" if body else "")
-    print(f"  発注サーバー → 取次サービス  [API] {sent}", file=sys.stderr, flush=True)
+    print(f"  発注サーバー → 発注サービス  [API] {sent}", file=sys.stderr, flush=True)
     reply = _supplier_api.request(method, path, body)
     shown = json.dumps(reply, ensure_ascii=False)
     if len(shown) > SHOW:
         shown = shown[:SHOW] + "…"
-    print(f"  発注サーバー ← 取次サービス  [API] {shown}", file=sys.stderr, flush=True)
+    print(f"  発注サーバー ← 発注サービス  [API] {shown}", file=sys.stderr, flush=True)
     return reply
 
 
@@ -54,7 +55,7 @@ def not_found(item_id: str) -> str:
 def search_catalog(
     keyword: Annotated[str, Field(description="探したい言葉（例：Rust）")],
 ) -> str:
-    """取次サービスで取り扱っている本を、書名のキーワードで探す。商品番号と価格がわかる"""
+    """発注サービスで取り扱っている本を、書名のキーワードで探す。商品番号と価格がわかる"""
     items = call_api("GET", f"/catalog?q={keyword}")["items"]
     if not items:
         return text({"結果": f"「{keyword}」を含む本は取り扱っていません"})
