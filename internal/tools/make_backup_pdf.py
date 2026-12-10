@@ -13,6 +13,8 @@ playwright は受講者に入れたくないので、プロジェクトの依存
 使い方（ページの HTML を保存してから）:
     uv run internal/tools/make_backup_pdf.py s1.html internal/backup/第1回_当日資料.pdf s1
     uv run internal/tools/make_backup_pdf.py s2.html internal/backup/第2回_当日資料.pdf s2
+    uv run internal/tools/make_backup_pdf.py s3.html internal/backup/第3回_当日資料.pdf s3
+    uv run internal/tools/make_backup_pdf.py prep3.html internal/backup/第3回_事前準備.pdf prep
     uv run internal/tools/make_backup_pdf.py prep.html internal/backup/事前準備.pdf prep
 初めて使うときは、先に Chromium を入れる:
     uv run --with playwright playwright install chromium
@@ -24,7 +26,7 @@ from pathlib import Path
 # playwright はプロジェクトの .venv に入れていないので、エディタの「見つからない」警告だけ止める
 from playwright.sync_api import sync_playwright  # pyright: ignore[reportMissingImports]
 
-DATE = "2026-11-09"
+DATE = "2026-12-10"
 
 COMMON_CSS = """
 @page { size: A4; margin: 14mm 12mm; }
@@ -54,15 +56,22 @@ h2, h3, h4, .head { break-after: avoid; }
 .rail { position: absolute; left: 0; top: 0; bottom: 0; }
 """
 
-# 当日資料（第1回・第2回で共通の作り）
+# 当日資料（各回で共通の作り）
 HANDOUT_CSS = """
 /* 困ったときは項目が多く1ページに収まらないので、まとめの続きから始める */
 .faq-band { break-before: auto; margin-top: 24px; }
+/* 長い行は画面では横にスクロールするが、印刷では右端で切れて読めなくなるので折り返す */
+pre { white-space: pre-wrap !important; overflow-wrap: anywhere; }
 """
 
 # 第1回の当日資料だけ: まとめが前のページの下で切れるので、新しいページから始める
 S1_BREAK_CSS = """
 #s5 { break-before: page; }
+"""
+
+# 第3回の当日資料だけ: 困ったときの見出しだけがページの下に残るので、新しいページから始める
+S3_BREAK_CSS = """
+.faq-band { break-before: page; }
 """
 
 PREP_CSS = """
@@ -74,7 +83,8 @@ PREP_CSS = """
 PREP_JS = r"""
 () => {
   const root = document.documentElement;
-  delete root.dataset.os; delete root.dataset.mem;
+  // 切り替えは、第1回のページは html に、第3回のページは #app に付いている
+  [root, document.getElementById('app')].forEach(el => { if (el) { delete el.dataset.os; delete el.dataset.mem; } });
   const LABEL = {win: 'Windows', mac: 'Mac', m16: 'メモリ16GB以上', m8: 'メモリ8GB'};
   const kind = el => ['win', 'mac', 'm16', 'm8'].find(k => el.classList.contains(k));
   const chip = k => { const s = document.createElement('span'); s.className = 'os-chip'; s.textContent = LABEL[k]; return s; };
@@ -134,19 +144,22 @@ PREP_JS = r"""
 
   // 「あなたのPCは青い線の行です」は、PDF では強調しないので外す
   document.querySelectorAll('#step2 .content > p').forEach(p => { p.textContent = p.textContent.replace('あなたのPCは青い線の行です。', ''); });
+  document.querySelectorAll('main .content > p').forEach(p => { p.innerHTML = p.innerHTML.replace('あなたの PC は青い行です。', ''); });
   // 表の「あなたのPC」の強調は外す
-  document.querySelectorAll('tr.is-you').forEach(tr => tr.classList.remove('is-you'));
+  document.querySelectorAll('tr.is-you, tr.you').forEach(tr => tr.classList.remove('is-you', 'you'));
 
   // 完了欄: チェックの状態によらない文にする
   const ft = document.getElementById('finish-title');
   if (ft) ft.textContent = '準備が終わったら';
+  const left = document.getElementById('left');  // 第3回のページの「あと3つ」
+  if (left) left.textContent = '準備が終わったら';
   const fin = document.getElementById('finish'); if (fin) fin.classList.remove('is-complete');
   const fx = document.getElementById('finish-text');
   if (fx) fx.textContent = '第1回の前日までに準備を終えて、アップデート担当へ「準備完了」と連絡してください。うまくいかないときも、どの手順で止まったかと、表示された画面のスクリーンショットを添えて連絡してください。';
 
   // フッターのチェック保存の説明は PDF では不要
   const foot = document.querySelector('footer p');
-  if (foot) foot.firstChild.textContent = foot.firstChild.textContent.replace('チェックの状態はこのブラウザにだけ保存されます。', '');
+  if (foot) foot.firstChild.textContent = foot.firstChild.textContent.replace('チェックの状態はこのブラウザにだけ保存されます。', '').replace('チェックの状態と選んだ PC は、このブラウザにだけ保存されます。', '');
 
   return 'Webページのバックアップ（DATE時点）。Windows と Mac、メモリ16GB以上と8GBで違うところは、両方を並べて載せています。';
 }
@@ -160,6 +173,7 @@ HANDOUT_JS = r"""
 KINDS = {
     "s1": (HANDOUT_CSS + S1_BREAK_CSS, HANDOUT_JS, 0.95),
     "s2": (HANDOUT_CSS, HANDOUT_JS, 0.95),
+    "s3": (HANDOUT_CSS + S3_BREAK_CSS, HANDOUT_JS, 0.95),
     "prep": (PREP_CSS, PREP_JS, 0.9),
 }
 
