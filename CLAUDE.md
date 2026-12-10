@@ -24,7 +24,7 @@
 | `internal/archive/` | 過去の下書き（Agent・MCP の図書貸出ワークブック等）。gitignore 済み。第2回・第3回の素材 | 入らない |
 
 当日の手順書・事前準備ページは Claude Artifact で公開しており、このリポジトリには無い（README からリンク）。
-第2回（Agent）はスクリプトと当日資料（Artifact）を作成済みで、Mac 16GB・Windows 11 32GB（どちらも 4b）では実機で確認済み。8GB の PC（2b）での確認が未完了。第3回（MCP）はスクリプトと当日資料・事前準備ページ（Artifact）を作成済みで、Mac 16GB（4b）では最新の版で実機で確認済み（`verify_session3.py`）。Windows 11 32GB（4b）での確認は 12/8 の変更（3.1 で合図を表示、4.1・4.2 で質問の行を準備のあとへ）より前の版なので、もう一度回す必要がある。8GB の PC（2b）での確認と、Windows の PowerShell での画面表示（3.1・3.2 の字下げと印の位置、3.1 の Ctrl+C）の確認が未完了。第3回は小さいモデル（0.8b）を使わない。
+第2回（Agent）はスクリプトと当日資料（Artifact）を作成済みで、Mac 16GB・Windows 11 32GB（どちらも 4b）では実機で確認済み。8GB の PC（2b）での確認が未完了。第3回（MCP）はスクリプトと当日資料・事前準備ページ（Artifact）を作成済みで、Mac 16GB・Windows 11 32GB（どちらも 4b）では最新の版で実機で確認済み（`verify_session3.py`。Windows では 3.1・4.1 の Ctrl+C の表示も確認済み）。8GB の PC（2b）での確認と、PowerShell での字下げの見え方の確認は行わないことにした。第3回は小さいモデル（0.8b）を使わない。
 
 ## コマンド
 
